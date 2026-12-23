@@ -27,7 +27,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textAppearance="@style/TextAppearance.SettingsLib.TitleLarge"
-        android:textColor="@color/system_on_surface"
+        android:textColor="@color/materialColorOnSurface"
         android:visibility="gone" />
 
     <TextView
@@ -35,7 +35,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textAppearance="@style/TextAppearance.SettingsLib.BodyMedium"
-        android:textColor="@color/system_on_surface_variant"
+        android:textColor="@color/materialColorOnSurfaceVariant"
         android:visibility="gone" />
 
     <TextView
@@ -43,7 +43,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textAppearance="@style/TextAppearance.SettingsLib.BodyMedium"
-        android:textColor="@color/system_on_surface_variant"
+        android:textColor="@color/materialColorOnSurfaceVariant"
         android:visibility="gone" />
 
     <Button
