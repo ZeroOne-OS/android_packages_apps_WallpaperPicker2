@@ -33,6 +33,7 @@ import com.android.wallpaper.picker.category.domain.interactor.OnDeviceWallpaper
 import com.android.wallpaper.picker.category.ui.view.SectionCardinality
 import com.android.wallpaper.picker.category.ui.viewmodel.TileViewModel
 import com.android.wallpaper.picker.customization.data.content.PromotionUtil
+import com.android.wallpaper.picker.customization.data.content.WallpaperHistoryClient
 import com.android.wallpaper.picker.customization.domain.interactor.WallpaperInteractor
 import com.android.wallpaper.picker.customization.shared.model.CategoryType
 import com.android.wallpaper.picker.customization.ui.util.PhotoMediaUtils
@@ -71,6 +72,7 @@ constructor(
     private val directSetWallpaperUtils: DirectSetWallpaperUtils,
     private val promotionUtil: Lazy<PromotionUtil>,
     private val logger: UserEventLogger,
+    wallpaperHistoryClient: WallpaperHistoryClient,
     @Assisted private val viewModelScope: CoroutineScope,
 ) {
     private val carouselItemsMinCount =
@@ -239,8 +241,41 @@ constructor(
         }
 
     /**
-     * This [Flow] emits the desired [TileViewModel] collection based on the number of individual
-     * curated photos, on-device wallpapers and creative wallpapers
+     * This [Flow] maps the last used wallpapers to [TileViewModel]. They are the same as in the menu
+     * of the home screen, in the same order.
+     */
+    private val historyTileViewModels: Flow<List<TileViewModel>> =
+        wallpaperHistoryClient.wallpapers.map { wallpapers ->
+            wallpapers.mapIndexed { index, wallpaper ->
+                val commonWallpaperData = wallpaper.wallpaperModel.commonWallpaperData
+                TileViewModel(
+                    defaultDrawable = null,
+                    thumbnailAsset = commonWallpaperData.thumbAsset,
+                    // Not shown. The adapter takes the stable id of the item from it.
+                    text = commonWallpaperData.id.uniqueId,
+                    showTitle = false,
+                    maxCategoriesInRow = SectionCardinality.Single,
+                    contentDescription =
+                        context.getString(
+                            R.string.carousel_content_description_photos,
+                            index + 1,
+                            wallpapers.size,
+                        ),
+                    isApplied = wallpaper.isCurrent,
+                    onClicked = {
+                        onWallpaperSelected(
+                            wallpaper.wallpaperModel,
+                            CategoryType.MyPhotosCategories,
+                            StyleEnums.SET_WALLPAPER_ENTRY_POINT_WALLPAPER_PREVIEW,
+                        )
+                    },
+                )
+            }
+        }
+
+    /**
+     * This [Flow] emits the desired [TileViewModel] collection based on the number of last used
+     * wallpapers, individual curated photos, on-device wallpapers and creative wallpapers
      */
     val wallpaperCarouselItems: Flow<List<TileViewModel>> =
         combine(
@@ -248,11 +283,19 @@ constructor(
             defaultWallpapersTileVieModels,
             creativeSectionViewModel,
             standaloneSectionViewModel,
+            historyTileViewModels,
         ) {
             curatedPhotos: List<TileViewModel>,
             defaultWallpapers: List<TileViewModel>,
             creatives: List<TileViewModel>,
-            standAlone: List<TileViewModel> ->
+            standAlone: List<TileViewModel>,
+            history: List<TileViewModel> ->
+            if (history.size >= carouselItemsMinCount) {
+                return@combine history
+            } else if (history.isNotEmpty() && defaultWallpapers.isNotEmpty()) {
+                // Fill up a short history with the on-device wallpapers
+                return@combine history + defaultWallpapers.asFillers(history)
+            }
             val creativeCategories =
                 if (BaseFlags.get(context).isMagicPortraitEntryPointsEnabled()) {
                     standAlone + creatives
@@ -362,9 +405,24 @@ constructor(
      * visible
      */
     val shouldShowSuggestedPhotosLabel: Flow<Boolean> =
-        curatedPhotoCarouselItems.map { curatedPhotos: List<TileViewModel> ->
-            return@map curatedPhotos.size > carouselItemsMinCount
+        combine(curatedPhotoCarouselItems, historyTileViewModels) {
+            curatedPhotos: List<TileViewModel>,
+            history: List<TileViewModel> ->
+            return@combine history.isEmpty() && curatedPhotos.size > carouselItemsMinCount
         }
+
+    /** Prepares on-device wallpapers to be shown after the last used wallpapers. */
+    private fun List<TileViewModel>.asFillers(history: List<TileViewModel>): List<TileViewModel> {
+        // The current wallpaper is already marked in the history
+        val isCurrentInHistory = history.any { it.isApplied }
+        return mapIndexed { index, tile ->
+            tile.copy(
+                // The adapter takes the stable id of the item from the text
+                text = tile.text.ifEmpty { "default_wallpaper_$index" },
+                isApplied = tile.isApplied && !isCurrentInHistory,
+            )
+        }
+    }
 
     private fun navigateToPreviewScreen(
         wallpaperModel: WallpaperModel,

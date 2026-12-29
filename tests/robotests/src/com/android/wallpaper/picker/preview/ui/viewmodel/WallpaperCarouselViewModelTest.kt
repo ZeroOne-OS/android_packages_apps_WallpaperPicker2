@@ -29,6 +29,7 @@ import com.android.wallpaper.picker.broadcast.BroadcastDispatcher
 import com.android.wallpaper.picker.category.ui.viewmodel.TileViewModel
 import com.android.wallpaper.picker.customization.data.content.PromotionUtil
 import com.android.wallpaper.picker.customization.data.content.WallpaperClient
+import com.android.wallpaper.picker.customization.data.content.WallpaperHistoryClient
 import com.android.wallpaper.picker.customization.data.repository.WallpaperRepository
 import com.android.wallpaper.picker.customization.domain.interactor.WallpaperInteractor
 import com.android.wallpaper.picker.customization.ui.viewmodel.NavigationEvent
@@ -97,6 +98,7 @@ class WallpaperCarouselViewModelTest {
     @Inject lateinit var promotionUtil: PromotionUtil
     @Inject lateinit var packThemeInteractor: PackThemeInteractor
     @Inject lateinit var logger: UserEventLogger
+    @Inject lateinit var wallpaperHistoryClient: WallpaperHistoryClient
     private lateinit var underTest: WallpaperCarouselViewModel
     private lateinit var packThemeViewModel: PackThemeViewModel
 
@@ -119,6 +121,7 @@ class WallpaperCarouselViewModelTest {
                 directSetWallpaperUtils = directSetWallpaperUtils,
                 promotionUtil = Lazy { promotionUtil },
                 logger = logger,
+                wallpaperHistoryClient = wallpaperHistoryClient,
                 viewModelScope = testScope,
             )
     }
@@ -314,6 +317,7 @@ class WallpaperCarouselViewModelTest {
                 directSetWallpaperUtils = directSetWallpaperUtils,
                 promotionUtil = Lazy { fakePromotionUtil },
                 logger = logger,
+                wallpaperHistoryClient = wallpaperHistoryClient,
                 viewModelScope = testScope,
             )
 
@@ -388,6 +392,7 @@ class WallpaperCarouselViewModelTest {
                     directSetWallpaperUtils = directSetWallpaperUtils,
                     promotionUtil = Lazy { fakePromotionUtil },
                     logger = logger,
+                    wallpaperHistoryClient = wallpaperHistoryClient,
                     viewModelScope = testScope,
                 )
 
@@ -461,6 +466,7 @@ class WallpaperCarouselViewModelTest {
                     directSetWallpaperUtils = directSetWallpaperUtils,
                     promotionUtil = Lazy { fakePromotionUtil },
                     logger = logger,
+                    wallpaperHistoryClient = wallpaperHistoryClient,
                     viewModelScope = testScope,
                 )
 
@@ -584,6 +590,7 @@ class WallpaperCarouselViewModelTest {
                 directSetWallpaperUtils = fakeDirectSet,
                 promotionUtil = Lazy { promotionUtil },
                 logger = logger,
+                wallpaperHistoryClient = wallpaperHistoryClient,
                 viewModelScope = testScope,
             )
         curatedPhotosInteractor.setCategory(FakeCuratedPhotosInteractorImpl.threeCuratedPhotos)
@@ -656,6 +663,7 @@ class WallpaperCarouselViewModelTest {
                 directSetWallpaperUtils = fakeDirectSet,
                 promotionUtil = Lazy { promotionUtil },
                 logger = logger,
+                wallpaperHistoryClient = wallpaperHistoryClient,
                 viewModelScope = testScope,
             )
 
@@ -706,6 +714,7 @@ class WallpaperCarouselViewModelTest {
                 directSetWallpaperUtils = fakeDirectSet,
                 promotionUtil = Lazy { promotionUtil },
                 logger = logger,
+                wallpaperHistoryClient = wallpaperHistoryClient,
                 viewModelScope = testScope,
             )
         curatedPhotosInteractor.setCategory(FakeCuratedPhotosInteractorImpl.threeCuratedPhotos)
